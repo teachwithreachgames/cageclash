@@ -1,0 +1,14 @@
+CAGE CLASH: 3v3 street soccer in a cage (no keepers, small goals, the roof is in play)
+
+All clubs, players and the game's name are fictional.
+
+Players (men's + women's bodies), hairstyles and beard: "Universal Base Characters" by Quaternius, CC0 1.0 (public domain)
+Animations: "Universal Animation Library" by Quaternius, CC0 1.0 (public domain)
+https://quaternius.com  ·  https://www.patreon.com/quaternius
+Changes for this game: textures resized, animations trimmed to the ones used and retargeted to each body's rest pose
+(carried over from RHL), hairstyles converted to compact .glb files. Kits are painted on in code.
+Kicks, headers, slide tackles and skill moves are animated in code on top of the clips.
+
+three.js r128 (MIT licence), bundled in lib/: https://threejs.org
+
+Everything else (cage, goals, ball, turf, crowd, skyline, trophy, sounds) is made in code.

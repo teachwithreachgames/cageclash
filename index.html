@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Cage Clash · 3v3 street soccer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#070b16;color:#fff;
+    font-family:'Bungee',Impact,'Arial Black',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  #game canvas{display:block}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .3s}
+  body.inmenu #hud{opacity:0}
+  #scoreboard{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;
+    background:#0d1220;border:3px solid #ff5a1f;border-radius:8px;overflow:hidden;box-shadow:0 4px 0 #000}
+  #scoreboard .team{padding:6px 12px;font-size:15px;display:flex;align-items:center;gap:6px;text-shadow:0 2px 0 #0008}
+  #scoreboard .team i{width:12px;height:12px;border-radius:3px;border:2px solid #fff;display:inline-block}
+  .num{padding:6px 12px;font-size:22px;background:#000;min-width:44px;text-align:center}
+  #clock{padding:4px 14px 2px;font-size:20px;color:#ffd000;background:#161b28;min-width:96px;text-align:center;line-height:1}
+  #clockSub{display:block;font-size:10px;color:#9ad3ff;letter-spacing:2px;margin-top:2px}
+  #clock.gg{color:#ff5a1f}
+  #nameBar{position:absolute;top:64px;left:50%;transform:translate(-50%,-8px);display:flex;align-items:stretch;opacity:0;
+    transition:opacity .25s,transform .25s;box-shadow:0 3px 0 #000;border:2px solid #fff;border-radius:6px;overflow:hidden;white-space:nowrap}
+  #nameBar.show{opacity:1;transform:translate(-50%,0)}
+  #nameBar span{padding:4px 10px;font-size:14px;display:flex;align-items:center}
+  #nbTeam{font-size:12px!important}#nbNum{background:#000;color:#ffd000}#nbName{background:#111827;letter-spacing:1px}#nbTag{background:#ffd000;color:#000;font-size:11px!important}
+  #meters{position:absolute;left:16px;top:14px;width:170px}
+  .label{font-size:11px;letter-spacing:1px;text-shadow:0 2px 0 #000;margin-top:6px}
+  .meter{height:12px;background:#000a;border:2px solid #fff;border-radius:4px;overflow:hidden;margin-top:3px}
+  .meter div{height:100%;width:100%;background:linear-gradient(90deg,#ff5a1f,#ffd000)}
+  #chargeWrap{opacity:0;transition:opacity .1s}
+  #chargeBar{width:0;background:linear-gradient(90deg,#4cc9ff,#fff)!important}
+  #msg{position:absolute;top:14px;right:18px;max-width:46vw;text-align:right;font-size:clamp(20px,3.4vw,40px);line-height:1;
+    color:#ffd000;text-shadow:0 3px 0 #b33a00,0 6px 12px #000;opacity:0;font-style:italic;transform-origin:100% 50%;pointer-events:none}
+  #msg.show{animation:pop 1.3s ease-out forwards}
+  #msg.goal{color:#ff3b3b;text-shadow:0 3px 0 #fff,0 6px 14px #000;font-size:clamp(28px,5vw,60px)}
+  #msg.save{color:#9ad3ff;text-shadow:0 3px 0 #1e3a8a,0 6px 14px #000;font-size:clamp(17px,2.8vw,32px)}
+  @keyframes pop{0%{opacity:0;transform:translateX(60px) scale(1.25) rotate(-4deg)}14%{opacity:1;transform:translateX(0) scale(.96) rotate(-3deg)}
+    24%{transform:scale(1.04) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:scale(1) rotate(-3deg)}}
+  #hint{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:13px;letter-spacing:1px;text-shadow:0 2px 0 #000;opacity:0;transition:opacity .3s}
+  #hint b{color:#ffd000}#hint small{display:block;font-family:system-ui,sans-serif;font-size:12px;color:#fffb;margin-top:4px}
+  #banner{position:absolute;left:0;right:0;top:14%;text-align:center;pointer-events:none;opacity:0;font-style:italic;
+    font-size:clamp(30px,7vw,84px);color:#ffd000;text-shadow:0 4px 0 #b33a00,0 10px 22px #000;line-height:1.05}
+  #banner small{display:block;font-size:.34em;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:2px;font-style:normal}
+  #banner.show{animation:cbIn 3.4s ease-out forwards}
+  @keyframes cbIn{0%{opacity:0;transform:scale(1.6)}10%{opacity:1;transform:scale(.96)}18%{transform:scale(1.02)}84%{opacity:1}100%{opacity:0}}
+  /* ---------- overlay + menus ---------- */
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;overflow-y:auto;
+    background:radial-gradient(ellipse at center,#0b1a3acc,#000d);text-align:center;padding:18px 12px 28px;z-index:10}
+  #overlay > *{flex:none}
+  #overlay > :first-child{margin-top:auto}#overlay > :last-child{margin-bottom:auto}
+  #overlay.hidden{display:none}
+  #overlay.clear{background:linear-gradient(#0000 40%,#000c)}
+  h1.logo{font-size:clamp(58px,14vw,150px);line-height:.82;font-style:italic;color:#ffd000;letter-spacing:2px;
+    text-shadow:0 6px 0 #c2410c,0 12px 0 #7c2d12,0 18px 30px #000;transform:rotate(-4deg)}
+  h1.logo span{display:block;color:#fff;text-shadow:0 6px 0 #ff5a1f,0 12px 0 #7c2d12,0 18px 30px #000}
+  h1.mt{font-size:clamp(24px,5vw,44px);color:#ffd000;text-shadow:0 3px 0 #7c2d12,0 6px 14px #000;font-style:italic;line-height:1.05}
+  h1.lose{color:#9ad3ff;text-shadow:0 3px 0 #1e3a8a,0 6px 14px #000}
+  .sub{letter-spacing:4px;color:#9ad3ff;font-size:13px}
+  .mlist{display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
+  .mrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .mbtn{font-family:inherit;font-size:14px;padding:10px 14px;border-radius:9px;border:2px solid #fff8;background:#ffffff14;color:#fff;cursor:pointer;box-shadow:0 3px 0 #000;letter-spacing:.5px}
+  .mbtn:hover{background:#ffffff28}.mbtn.big{font-size:20px;padding:14px}.mbtn.hot{background:#ff5a1f;border-color:#fff}
+  .mbtn.on{background:#ffd00030;border-color:#ffd000}
+  .focus{outline:3px solid #ffd000!important;outline-offset:2px}
+  .sel{display:flex;flex-direction:column;gap:12px;width:min(720px,96vw)}
+  .row{display:flex;align-items:center;gap:10px;background:#0009;border:2px solid #fff3;border-radius:10px;padding:10px}
+  .row .lab{width:92px;font-size:12px;color:#9ad3ff;text-align:left;flex:none}
+  .arrow{background:#ffffff18;border:2px solid #fff6;color:#fff;border-radius:8px;width:40px;height:40px;font-family:inherit;font-size:18px;cursor:pointer;flex:none}
+  .card{flex:1;display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+  .sw{width:54px;height:54px;border-radius:8px;flex:none;border:2px solid #fff;overflow:hidden;display:flex}
+  .sw i{flex:1}
+  .tname b{display:block;font-size:clamp(15px,3vw,22px);line-height:1.05}.tname small{font-family:system-ui,sans-serif;font-size:12px;color:#fffa}
+  .stats{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;font-size:10px;margin-left:auto;width:150px;flex:none}
+  .bar{height:8px;background:#fff2;border-radius:3px;overflow:hidden;align-self:center}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd000,#ff5a1f)}
+  .diff{flex:1;font-size:20px}
+  .controls{border-collapse:collapse;font-family:system-ui,sans-serif;font-size:14px;background:#0008;border:2px solid #fff3;border-radius:8px}
+  .controls td{padding:5px 12px;text-align:left}
+  .controls td:nth-child(-n+2){color:#ffd000;font-family:'Bungee',Impact,sans-serif;font-size:12px;white-space:nowrap}
+  .controls th{font-family:'Bungee',Impact,sans-serif;font-weight:normal;font-size:10px;color:#9ad3ff;padding:6px 12px 0;text-align:left}
+  .foot{font-family:system-ui,sans-serif;font-size:12px;color:#fff8;max-width:600px}
+  .final{font-size:clamp(22px,4vw,38px);display:flex;align-items:center;gap:14px;justify-content:center}
+  .scorers{font-family:system-ui,sans-serif;font-size:14px;color:#fffc;display:grid;grid-template-columns:1fr 1fr;gap:4px 30px;text-align:left}
+  .scorers div:nth-child(odd){text-align:right}
+  .bracket{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(820px,96vw);font-family:system-ui,sans-serif;font-size:13px}
+  .bracket .rd{display:flex;flex-direction:column;gap:8px;justify-content:space-around}
+  .bracket .rd > b{font-family:'Bungee',Impact,sans-serif;font-weight:normal;font-size:11px;color:#9ad3ff;letter-spacing:1px}
+  .tie{background:#0009;border:2px solid #fff2;border-radius:8px;padding:6px 8px;text-align:left}
+  .tie.me{border-color:#ffd000}.tie div{display:flex;justify-content:space-between;gap:6px}.tie .w{color:#ffd000;font-weight:bold}.tie .out{color:#fff6}
+  @media (max-width:560px){.stats{width:96px}.row .lab{width:58px;font-size:10px}.sw{width:40px;height:40px}.bracket{grid-template-columns:1fr}}
+  /* ---------- touch ---------- */
+  #touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:5}
+  body.touch #touch{display:block}body.inmenu #touch{display:none}
+  #stickZone{position:absolute;left:0;bottom:0;width:45%;height:60%;pointer-events:auto}
+  #stickBase{position:absolute;left:36px;bottom:36px;width:120px;height:120px;border-radius:50%;background:#ffffff18;border:3px solid #ffffff55}
+  #stickKnob{position:absolute;left:32px;top:32px;width:50px;height:50px;border-radius:50%;background:#ffffffaa}
+  #btns{position:absolute;right:16px;bottom:22px;width:230px;height:200px;pointer-events:auto}
+  #btns button{position:absolute;border-radius:50%;border:3px solid #fff;font-family:inherit;font-size:11px;color:#fff;touch-action:none;line-height:1.1}
+  #btns button.on{filter:brightness(1.5);transform:scale(.94)}
+  .b-shoot{background:#d42a2acc;right:0;bottom:40px;width:88px;height:88px;font-size:13px!important}
+  .b-pass{background:#1e5bd8cc;right:96px;bottom:0;width:74px;height:74px}
+  .b-lob{background:#7c3aedcc;right:96px;bottom:84px;width:64px;height:64px}
+  .b-sprint{background:#f59e0bcc;right:168px;bottom:10px;width:62px;height:62px}
+  .b-skill{background:#16a34acc;right:12px;bottom:138px;width:58px;height:58px}
+  @media (max-width:600px){#scoreboard{top:8px}#scoreboard .team{font-size:12px;padding:5px 8px}.num{font-size:18px;min-width:34px;padding:5px 8px}#clock{min-width:72px;font-size:17px}
+    #meters{top:66px;left:10px;width:110px}#nameBar{top:100px}#msg{top:66px}}
+  #pauseBtn{display:none;position:fixed;top:66px;right:12px;z-index:6;font-family:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:2px solid #fff8;background:#0008;color:#fff}
+  body.touch #pauseBtn{display:block}body.inmenu #pauseBtn{display:none}
+</style>
+</head>
+<body class="inmenu">
+<div id="game"></div>
+<div id="hud">
+  <div id="scoreboard">
+    <span class="team" id="teamH"><i id="swH"></i><span id="nameH">HOME</span></span><span class="num" id="scoreH">0</span>
+    <span id="clock"><span id="clockT">3:00</span><span id="clockSub">KICK-OFF</span></span>
+    <span class="num" id="scoreA">0</span><span class="team" id="teamA"><span id="nameA">AWAY</span><i id="swA"></i></span>
+  </div>
+  <div id="nameBar"><span id="nbTeam">SSV</span><span id="nbNum">#10</span><span id="nbName">PLAYER</span><span id="nbTag"></span></div>
+  <div id="meters">
+    <div class="label">SPRINT</div><div class="meter"><div id="sprintBar"></div></div>
+    <div id="chargeWrap"><div class="label">SHOT POWER</div><div class="meter"><div id="chargeBar"></div></div></div>
+  </div>
+  <div id="msg"></div>
+  <div id="banner"></div>
+  <div id="hint"></div>
+</div>
+<div id="overlay"></div>
+<button id="pauseBtn">II</button>
+<div id="touch">
+  <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+  <div id="btns">
+    <button class="b-shoot" data-act="shoot">SHOOT<br>TACKLE</button>
+    <button class="b-pass" data-act="pass">PASS<br>SWITCH</button>
+    <button class="b-lob" data-act="lob">LOB</button>
+    <button class="b-sprint" data-act="sprint">SPRINT</button>
+    <button class="b-skill" data-act="skill">SKILL</button>
+  </div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="src/core.js"></script>
+<script src="src/rig.js"></script>
+<script src="src/teams.js"></script>
+<script src="src/play.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
